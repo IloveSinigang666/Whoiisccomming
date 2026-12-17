@@ -8,6 +8,26 @@ real-time world map.
 
 Design source of truth: `mockup.html` (locked).
 
+## Getting started
+
+**1. Download the project:**
+
+```bash
+git clone https://github.com/IloveSinigang666/Whoiisccomming.git
+cd Whoiisccomming
+```
+
+No git installed? On GitHub, click the green **Code** button → **Download ZIP**, then unzip it.
+
+**2. Pick a mode:**
+
+| Mode | Prerequisites | Instructions |
+|------|---------------|--------------|
+| Full stack (easiest) | [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine on Linux/WSL2) | [Run: full stack](#run-full-stack-docker-desktop-or-wsl2) |
+| Dev (no Docker) | Python 3.11+ and Node.js 18+ | [Run: dev](#run-dev-no-docker-graceful-degradation) |
+
+**3. Optional:** add a free [DB-IP / GeoLite2](#geolite2-free-optional-but-recommended) database for city-level map coordinates.
+
 ## Structure
 
 ```
