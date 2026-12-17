@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Who is comming · Real-time network visibility, honest geolocation">
+<meta name="theme-color" content="#09090b">
+<title>Who is comming · Real-time network visibility, honest geolocation</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ef4444'/%3E%3Ctext x='16' y='21' font-family='system-ui,sans-serif' font-size='12' font-weight='700' fill='%2309090b' text-anchor='middle'%3EWiC%3C/text%3E%3C/svg%3E">
+<style>
+/* ============================================================
+   DESIGN TOKENS (match dashboard exactly)
+   ============================================================ */
+:root {
+  --bg: #09090b;
+  --bg-elevated: #18181b;
+  --glass: rgba(9, 9, 11, 0.25);
+  --glass-border: rgba(255,255,255,0.06);
+  --glass-border-strong: rgba(255,255,255,0.12);
+  --fg: #fafafa;
+  --fg-muted: #71717a;
+  --fg-subtle: #52525b;
+  --accent-red: #ef4444;
+  --accent-yellow: #eab308;
+  --accent-green: #10b981;
+  --accent-blue: #3b82f6;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --transition-fast: 150ms ease-out;
+  --transition-med: 300ms ease;
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+body {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.6;
+  font-size: 1rem;
+  overflow-x: hidden;
+}
+a { color: inherit; text-decoration: none; }
+img, svg { max-width: 100%; }
+img { height: auto; display: block; }
+button { font: inherit; background: none; border: none; cursor: pointer; color: inherit; }
+code, kbd, pre { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace; }
+:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+
+/* ============================================================
+   UTILITIES
+   ============================================================ */
+.container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+/* Anchor offset below the fixed header */
+#demo, #architecture, #quickstart, #differentiators { scroll-margin-top: 80px; }
+
+/* ============================================================
+   COMPONENTS
+   ============================================================ */
+
+/* Glass panel */
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+}
+
+/* Glass-strong: the dashboard's floating-panel recipe for
+   content-bearing shells (demo frame, footer). */
+.glass-strong {
+  background: rgba(9, 9, 11, 0.4);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-md);
+}
+
+/* Page layering: ambient backdrop sits behind all content */
+.ambient-map {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+  background-size: 40px 40px, 40px 40px;
+}
+main, footer { position: relative; z-index: 1; }
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  border-radius: var(--radius-sm);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
+}
+.btn-primary {
+  background: var(--fg);
+  color: var(--bg);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(250,250,250,0.15); }
+.btn-secondary {
+  background: transparent;
+  color: var(--fg);
+  border: 1px solid var(--glass-border);
+}
+.btn-secondary:hover { background: var(--bg-elevated); box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+.btn-ghost { background: transparent; color: var(--fg-muted); }
+.btn-ghost:hover { color: var(--fg); }
+
+/* Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 4px;
+}
+.badge-red { background: rgba(239,68,68,0.15); color: var(--accent-red); }
+.badge-yellow { background: rgba(234,179,8,0.15); color: var(--accent-yellow); }
+.badge-green { background: rgba(16,185,129,0.15); color: var(--accent-green); }
+.badge-blue { background: rgba(59,130,246,0.15); color: var(--accent-blue); }
+
+/* Code block */
+.code-block {
+  position: relative;
+  background: var(--bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  padding: 12px 64px 12px 10px;
+  overflow-x: auto;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  text-align: left;
+}
+.code-line { display: block; padding: 0 8px; border-radius: 4px; transition: background var(--transition-fast); white-space: nowrap; }
+.code-line:hover { background: rgba(255,255,255,0.04); }
+.code-block .prompt { color: var(--fg-muted); user-select: none; }
+.code-block .comment { color: var(--fg-muted); }
+.code-block .cmd { color: var(--fg); }
+.code-block .path { color: var(--accent-blue); }
+.code-copy {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px 8px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  color: var(--fg-muted);
+  border: 1px solid var(--glass-border);
+  transition: color var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast);
+}
+.code-copy:hover { color: var(--fg); background: var(--glass); border-color: var(--glass-border-strong); }
+
+/* ============================================================
+   HEADER / NAV
+   ============================================================ */
+header {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  background: rgba(9,9,11,0.8);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--glass-border);
+}
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 64px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 1.125rem;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.logo-mark {
+  flex-shrink: 0;
+  width: 28px; height: 28px;
+  background: linear-gradient(135deg, var(--accent-red), var(--accent-yellow));
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 800; color: var(--bg);
+}
+.nav-links { display: flex; align-items: center; gap: 32px; }
+.nav-link {
+  color: var(--fg-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: color var(--transition-fast);
+}
+.nav-link:hover { color: var(--fg); }
+.nav-cta { display: flex; gap: 12px; }
+.mobile-cta { display: none; }
+.menu-btn { display: none; padding: 8px; border-radius: var(--radius-sm); }
+
+/* ============================================================
+   HERO
+   ============================================================ */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 120px 24px 96px;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(239,68,68,0.03), transparent 70%),
+              radial-gradient(ellipse 60% 40% at 50% 100%, rgba(234,179,8,0.02), transparent 60%);
+  pointer-events: none;
+}
+.hero-content {
+  position: relative;
+  z-index: 1;
+  max-width: 900px;
+  margin: 0 auto;
+  text-align: center;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.hero-title {
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin-bottom: 24px;
+}
+.hero-subtitle {
+  font-size: clamp(1.125rem, 1.5vw, 1.375rem);
+  color: var(--fg-muted);
+  line-height: 1.6;
+  max-width: 640px;
+  margin: 0 auto 40px;
+}
+.hero-ctas {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 64px;
+}
+
+.hero-tagline {
+  font-size: 0.875rem;
+  color: var(--fg-muted);
+  max-width: 520px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+/* ============================================================
+   SECTION BASE
+   ============================================================ */
+section { padding: 96px 0; }
+.section-header {
+  text-align: center;
+  margin: 0 auto 64px;
+  max-width: 600px;
+}
+.section-label {
+  display: inline-block;
+  padding: 4px 12px;
+  background: rgba(59,130,246,0.1);
+  color: var(--accent-blue);
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 4px;
+  margin-bottom: 16px;
+}
+.section-title {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  margin-bottom: 12px;
+}
+.section-desc {
+  color: var(--fg-muted);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+
+/* ============================================================
+   PROBLEM / SOLUTION
+   ============================================================ */
+.problem-solution {
+  background: linear-gradient(180deg, transparent, rgba(24,24,27,0.55), transparent);
+}
+.ps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+.ps-card {
+  padding: 32px;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+}
+.ps-card:hover { border-color: var(--glass-border-strong); }
+.ps-icon {
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 16px;
+}
+.ps-card.problem .ps-icon { background: rgba(239,68,68,0.15); color: var(--accent-red); }
+.ps-card.solution .ps-icon { background: rgba(16,185,129,0.15); color: var(--accent-green); }
+.ps-card h3 { font-size: 1.125rem; font-weight: 600; margin-bottom: 16px; }
+.ps-card ul { list-style: none; color: var(--fg-muted); line-height: 2; font-size: 0.9375rem; }
+.ps-card li::before { content: "· "; color: var(--fg-muted); }
+
+/* ============================================================
+   LIVE DEMO (global view)
+   ============================================================ */
+.demo-frame {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.demo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 2px 12px;
+}
+.demo-view-chip {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  font-size: 0.75rem;
+  color: var(--fg-muted);
+  padding: 2px 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: 4px;
+}
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-green);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.live-dot {
+  display: inline-block;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--accent-green);
+  animation: livePulse 1.6s ease-in-out infinite;
+}
+@keyframes livePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+.panel {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--glass-border);
+  background: var(--bg);
+  overflow: hidden;
+}
+.panel canvas { width: 100%; height: 100%; display: block; }
+.demo-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  padding: 14px 2px 2px;
+}
+.slide-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-size: 0.8125rem;
+  color: var(--fg-muted);
+}
+.legend-dot {
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.legend-dot.red { background: var(--accent-red); }
+.legend-dot.yellow { background: var(--accent-yellow); }
+.legend-dot.dashed {
+  width: 7px; height: 7px;
+  background: transparent;
+  border: 1.5px dashed var(--accent-red);
+}
+
+/* ============================================================
+   ARCHITECTURE DIAGRAM
+   ============================================================ */
+.arch-diagram {
+  max-width: 1100px;
+  margin: 0 auto;
+  position: relative;
+}
+.arch-svg { width: 100%; height: auto; }
+.arch-node { cursor: pointer; }
+.arch-node rect { transition: stroke var(--transition-fast); }
+.arch-node:hover rect, .arch-node:focus-visible rect { stroke: #52525b; }
+.arch-node text { pointer-events: none; }
+.arch-tooltip {
+  position: fixed;
+  top: 0; left: 0;
+  background: var(--bg-elevated);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(6px);
+  transition: opacity var(--transition-fast), transform var(--transition-fast), visibility var(--transition-fast);
+  z-index: 200;
+  max-width: 280px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+.arch-tooltip.visible { opacity: 1; visibility: visible; transform: translateY(0); }
+.arch-tooltip h4 { font-weight: 600; margin-bottom: 4px; color: var(--fg); font-size: 0.8125rem; }
+.arch-tooltip p { color: var(--fg-muted); font-size: 0.75rem; line-height: 1.6; }
+
+/* ============================================================
+   QUICK START
+   ============================================================ */
+.quickstart {
+  background: linear-gradient(180deg, transparent, rgba(24,24,27,0.55), transparent);
+}
+.qs-content {
+  max-width: 720px;
+  margin: 0 auto;
+}
+.qs-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.qs-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px;
+  background: var(--bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--transition-fast);
+}
+.qs-step:hover { border-color: var(--fg-subtle); }
+.qs-num {
+  flex-shrink: 0;
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-green));
+  color: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 0.875rem;
+}
+.qs-step-body { flex: 1; min-width: 0; }
+.qs-step-title { font-weight: 600; font-size: 0.875rem; margin-bottom: 8px; }
+
+/* ============================================================
+   DIFFERENTIATORS
+   ============================================================ */
+.diff-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.diff-card {
+  padding: 32px 24px;
+  text-align: center;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+}
+.diff-card:hover { border-color: var(--glass-border-strong); }
+.diff-icon {
+  width: 56px; height: 56px;
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 20px;
+  transition: transform var(--transition-fast);
+}
+.diff-card:hover .diff-icon { transform: scale(1.1); }
+.diff-card:nth-child(1) .diff-icon { background: rgba(59,130,246,0.15); color: var(--accent-blue); }
+.diff-card:nth-child(2) .diff-icon { background: rgba(239,68,68,0.15); color: var(--accent-red); }
+.diff-card:nth-child(3) .diff-icon { background: rgba(16,185,129,0.15); color: var(--accent-green); }
+.diff-card:nth-child(4) .diff-icon { background: rgba(234,179,8,0.15); color: var(--accent-yellow); }
+.diff-card h3 { font-size: 1.0625rem; font-weight: 600; margin-bottom: 8px; }
+.diff-card p { color: var(--fg-muted); font-size: 0.875rem; line-height: 1.6; }
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+footer {
+  padding: 64px 24px;
+  border-top: 1px solid var(--glass-border);
+  background: rgba(24,24,27,0.6);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.footer-grid {
+  display: grid;
+  grid-template-columns: 2fr repeat(3, 1fr);
+  gap: 48px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.footer-brand { max-width: 280px; }
+.footer-logo { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-weight: 700; font-size: 1.125rem; }
+.footer-brand p { color: var(--fg-muted); font-size: 0.875rem; line-height: 1.6; }
+.footer-links h4 { font-size: 0.8125rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-muted); margin-bottom: 16px; }
+.footer-links ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.footer-links a { color: var(--fg-muted); font-size: 0.875rem; transition: color var(--transition-fast); }
+.footer-links a:hover { color: var(--fg); }
+.footer-bottom {
+  max-width: 1200px;
+  margin: 48px auto 0;
+  padding-top: 32px;
+  border-top: 1px solid var(--glass-border);
+  text-align: center;
+  color: var(--fg-muted);
+  font-size: 0.8125rem;
+}
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity 600ms ease, transform 600ms ease; }
+/* `none` (not translateY(0)) so revealed elements never become the
+   containing block for fixed descendants (e.g. the arch tooltip) */
+.reveal.visible { opacity: 1; transform: none; }
+.delay-1 { transition-delay: 100ms; }
+.delay-2 { transition-delay: 200ms; }
+.delay-3 { transition-delay: 300ms; }
+.delay-4 { transition-delay: 400ms; }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 1023px) {
+  .ps-grid { grid-template-columns: 1fr; }
+  .diff-grid { grid-template-columns: repeat(2, 1fr); }
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+  .footer-brand { max-width: none; }
+}
+@media (max-width: 767px) {
+  .nav-cta { display: none; }
+  .menu-btn { display: flex; }
+  .nav-links {
+    position: absolute;
+    top: 64px; left: 0; right: 0;
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding: 20px 24px 24px;
+    background: rgba(9,9,11,0.97);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--glass-border);
+    max-height: calc(100vh - 64px);
+    overflow-y: auto;
+  }
+  .nav-links.open { display: flex; }
+  .nav-links .nav-link { padding: 4px 0; font-size: 0.9375rem; }
+  .mobile-cta { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--glass-border); }
+  .mobile-cta .btn { justify-content: center; width: 100%; }
+  .hero { padding: 100px 16px 64px; }
+  .hero-ctas { flex-direction: column; align-items: center; }
+  .hero-ctas .btn { width: 100%; max-width: 280px; justify-content: center; }
+  section { padding: 64px 0; }
+  .section-header { margin-bottom: 40px; }
+  .demo-frame { padding: 12px; }
+  .demo-foot { flex-direction: column; align-items: stretch; }
+  .diff-grid { grid-template-columns: 1fr; }
+  .footer-grid { grid-template-columns: 1fr; gap: 32px; }
+  .footer-bottom { margin-top: 32px; }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+</style>
+<noscript><style>.reveal { opacity: 1; transform: none; }</style></noscript>
+</head>
+<body>
+<!-- Ambient backdrop: dashboard-style 40px grid + dim world map.
+     Static one-shot render; the glass panels blur over it. -->
+<canvas id="ambientMap" class="ambient-map" aria-hidden="true"></canvas>
+
+<!-- ============================================================
+     HEADER
+     ============================================================ -->
+<header>
+  <nav class="nav" aria-label="Main">
+    <a href="#" class="logo" aria-label="Who is comming home">
+      <span class="logo-mark" aria-hidden="true">WiC</span>
+      Who is comming
+    </a>
+    <div class="nav-links" id="navLinks">
+      <a href="#architecture" class="nav-link">Architecture</a>
+      <a href="#quickstart" class="nav-link">Quick Start</a>
+      <a href="#differentiators" class="nav-link">Why Different</a>
+      <div class="mobile-cta">
+        <a href="/app/" class="btn btn-primary">Open Dashboard</a>
+        <a href="#demo" class="btn btn-secondary">Live Demo</a>
+      </div>
+    </div>
+    <div class="nav-cta">
+      <a href="/app/" class="btn btn-primary">Open Dashboard</a>
+      <a href="https://github.com" class="btn btn-secondary" target="_blank" rel="noopener">GitHub</a>
+    </div>
+    <button class="menu-btn" id="menuBtn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="navLinks">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+    </button>
+  </nav>
+</header>
+
+<main>
+  <!-- ============================================================
+       HERO
+       ============================================================ -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-content">
+      <h1 id="hero-title" class="hero-title reveal">Who is comming</h1>
+      <p class="hero-subtitle reveal delay-1">Real-time network visibility, honest geolocation</p>
+      <div class="hero-ctas reveal delay-2">
+        <a href="#demo" class="btn btn-primary">View Live Demo</a>
+        <a href="#quickstart" class="btn btn-secondary">Deploy in 5 min</a>
+      </div>
+
+      <p class="hero-tagline reveal delay-3">"No fake coordinates. No simulated traffic. Real bytes. Real RTT. Real threats."</p>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PROBLEM / SOLUTION
+       ============================================================ -->
+  <section class="problem-solution" aria-labelledby="ps-title">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-label">The Problem</span>
+        <h2 id="ps-title" class="section-title">Why existing tools lie to you</h2>
+        <p class="section-desc">Most dashboards show database city dots as truth. We show physics-checked reality.</p>
+      </div>
+      <div class="ps-grid">
+        <article class="ps-card problem reveal">
+          <div class="ps-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+          </div>
+          <h3>Typical Tools</h3>
+          <ul>
+            <li>City dots from third-party geo databases: often the ISP's registered city, not the actual endpoint</li>
+            <li>Simulated / synthetic traffic for "demo" appeal</li>
+            <li>Red = "known bad IP" from reputation lists</li>
+            <li>Cloud dashboards: your data leaves your network</li>
+            <li>No RTT physics check: impossible trajectories drawn anyway</li>
+          </ul>
+        </article>
+        <article class="ps-card solution reveal delay-1">
+          <div class="ps-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+          </div>
+          <h3>Who is comming</h3>
+          <ul>
+            <li>RTT-constrained arcs: claimed location must satisfy distance ≤ RTT × 100 × 1.6 km</li>
+            <li>Real bytes, real packets, real RTT · zero simulated traffic</li>
+            <li>Red = measured attack volume (≥4 MB/10s) or packet flood</li>
+            <li>Your hardware, your data: runs on your machine, no cloud</li>
+            <li>Deep Inspect on demand: 25 ICMP packets, user-triggered</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       LIVE DEMO
+       ============================================================ -->
+  <section id="demo" aria-labelledby="demo-title">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-label">Live Dashboard</span>
+        <h2 id="demo-title" class="section-title">See it in action</h2>
+        <p class="section-desc">Captured from a running deployment: VPN and direct traffic, real attacks, real data exfiltration alerts.</p>
+      </div>
+      <div class="demo-frame glass-strong reveal">
+        <div class="demo-head" aria-hidden="true">
+          <span class="live-badge"><span class="live-dot"></span>LIVE</span>
+          <span class="demo-view-chip">Global View</span>
+        </div>
+        <div class="panel" id="demoPanel">
+          <canvas id="demoCanvas" aria-hidden="true"></canvas>
+        </div>
+        <div class="demo-foot">
+          <p class="slide-legend">
+            <span><span class="legend-dot red"></span>Inbound attack</span>
+            <span><span class="legend-dot yellow"></span>Outbound burst</span>
+            <span><span class="legend-dot dashed"></span>RTT-impossible stubs</span>
+          </p>
+          <a class="btn btn-primary" href="/app/">Open Dashboard</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       ARCHITECTURE
+       ============================================================ -->
+  <section id="architecture" aria-labelledby="arch-title">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-label">Architecture</span>
+        <h2 id="arch-title" class="section-title">How it works</h2>
+        <p class="section-desc">Two collectors, one ingestion pipeline, real-time WebSocket dashboard, all on your hardware.</p>
+      </div>
+      <div class="arch-diagram reveal">
+        <svg class="arch-svg" viewBox="0 0 1100 330" role="img" aria-label="Architecture diagram: Windows Collector and eBPF Agent feed the Ingestion API, which writes to TimescaleDB and publishes to Redis. The dashboard subscribes via WebSocket. Deep Inspect runs user-triggered ICMP bursts from the collector.">
+          <defs>
+            <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 Z" fill="#71717a"/></marker>
+            <marker id="arrowYellow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 Z" fill="#eab308"/></marker>
+          </defs>
+
+          <!-- Windows Collector -->
+          <g class="arch-node" data-tooltip="windowsCollector">
+            <rect x="20" y="30" width="200" height="96" rx="12" fill="rgba(9,9,11,0.25)" stroke="#27272a" stroke-width="1"/>
+            <text x="120" y="60" text-anchor="middle" font-size="14" font-weight="600" fill="#fafafa">Windows Collector</text>
+            <text x="120" y="82" text-anchor="middle" font-size="11" fill="#71717a">raw IPv4 · SIO_RCVALL</text>
+            <text x="120" y="99" text-anchor="middle" font-size="11" fill="#71717a">pkts/vol · RSC disabled</text>
+          </g>
+          <!-- eBPF Agent -->
+          <g class="arch-node" data-tooltip="ebpfAgent">
+            <rect x="20" y="170" width="200" height="96" rx="12" fill="rgba(9,9,11,0.25)" stroke="#27272a" stroke-width="1"/>
+            <text x="120" y="200" text-anchor="middle" font-size="14" font-weight="600" fill="#fafafa">eBPF Agent (Linux)</text>
+            <text x="120" y="222" text-anchor="middle" font-size="11" fill="#71717a">XDP · ingress only</text>
+            <text x="120" y="239" text-anchor="middle" font-size="11" fill="#71717a">pkts/vol · native</text>
+          </g>
+
+          <!-- Collectors → Ingestion -->
+          <path d="M220,78 L312,78" stroke="#71717a" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+          <path d="M220,218 L312,218" stroke="#71717a" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+          <text x="266" y="68" text-anchor="middle" font-size="10" fill="#71717a">raw IPv4</text>
+          <text x="266" y="208" text-anchor="middle" font-size="10" fill="#71717a">pkts + bytes</text>
+
+          <!-- Ingestion API -->
+          <g class="arch-node" data-tooltip="ingestionApi">
+            <rect x="320" y="20" width="220" height="280" rx="12" fill="rgba(9,9,11,0.25)" stroke="#27272a" stroke-width="1"/>
+            <text x="430" y="52" text-anchor="middle" font-size="14" font-weight="600" fill="#fafafa">Ingestion API</text>
+            <text x="430" y="72" text-anchor="middle" font-size="11" fill="#71717a">:9100 HTTP ingest</text>
+            <rect x="340" y="110" width="180" height="80" rx="8" fill="rgba(59,130,246,0.1)" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,4"/>
+            <text x="430" y="145" text-anchor="middle" font-size="11" fill="#3b82f6">Geo Enrichment</text>
+            <text x="430" y="162" text-anchor="middle" font-size="10" fill="#71717a">City geo DB · geofeed · PTR</text>
+            <rect x="340" y="225" width="180" height="60" rx="8" fill="rgba(239,68,68,0.1)" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,4"/>
+            <text x="430" y="250" text-anchor="middle" font-size="11" fill="#ef4444">Detector</text>
+            <text x="430" y="267" text-anchor="middle" font-size="10" fill="#71717a">Flood · Conn Flood · Exfil</text>
+          </g>
+
+          <!-- Ingestion → TSDB / Redis -->
+          <path d="M540,75 L632,75" stroke="#71717a" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+          <path d="M540,225 L632,225" stroke="#71717a" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+          <text x="586" y="65" text-anchor="middle" font-size="10" fill="#71717a">writes</text>
+          <text x="586" y="215" text-anchor="middle" font-size="10" fill="#71717a">publish</text>
+
+          <!-- TimescaleDB -->
+          <g class="arch-node" data-tooltip="timescale">
+            <rect x="640" y="30" width="160" height="90" rx="12" fill="rgba(9,9,11,0.25)" stroke="#27272a" stroke-width="1"/>
+            <text x="720" y="60" text-anchor="middle" font-size="13" font-weight="600" fill="#fafafa">TimescaleDB</text>
+            <text x="720" y="81" text-anchor="middle" font-size="11" fill="#71717a">flows · threats · pkts</text>
+            <text x="720" y="98" text-anchor="middle" font-size="10" fill="#71717a">hypertable · retention</text>
+          </g>
+          <!-- Redis -->
+          <g class="arch-node" data-tooltip="redis">
+            <rect x="640" y="180" width="160" height="90" rx="12" fill="rgba(9,9,11,0.25)" stroke="#27272a" stroke-width="1"/>
+            <text x="720" y="210" text-anchor="middle" font-size="13" font-weight="600" fill="#fafafa">Redis Pub/Sub</text>
+            <text x="720" y="231" text-anchor="middle" font-size="11" fill="#71717a">flows · threats · rate</text>
+            <text x="720" y="248" text-anchor="middle" font-size="10" fill="#71717a">baseline EWMA</text>
+          </g>
+
+          <!-- Redis → Dashboard (WebSocket) -->
+          <path d="M800,160 L872,160" stroke="#71717a" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+          <text x="836" y="150" text-anchor="middle" font-size="10" fill="#71717a">WS</text>
+
+          <!-- Dashboard -->
+          <g class="arch-node" data-tooltip="dashboard">
+            <rect x="880" y="70" width="200" height="180" rx="12" fill="rgba(9,9,11,0.25)" stroke="#27272a" stroke-width="1"/>
+            <text x="980" y="100" text-anchor="middle" font-size="14" font-weight="600" fill="#fafafa">Dashboard</text>
+            <text x="980" y="124" text-anchor="middle" font-size="11" fill="#71717a">WS → Canvas arcs</text>
+            <text x="980" y="142" text-anchor="middle" font-size="11" fill="#71717a">Threats · Devices · Map</text>
+            <text x="980" y="166" text-anchor="middle" font-size="10" fill="#71717a">Deep Inspect button</text>
+          </g>
+
+          <!-- Deep Inspect loop -->
+          <path d="M120,266 C300,326 700,326 980,258" stroke="#eab308" stroke-width="2" stroke-dasharray="6,4" fill="none" marker-end="url(#arrowYellow)" opacity="0.7"/>
+          <text x="550" y="312" text-anchor="middle" font-size="10" fill="#eab308" font-weight="600">Deep Inspect · user-triggered ICMP burst</text>
+        </svg>
+
+        <div class="arch-tooltip" id="archTooltip" role="tooltip" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       QUICK START
+       ============================================================ -->
+  <section id="quickstart" class="quickstart" aria-labelledby="qs-title">
+    <div class="container">
+      <div class="qs-content">
+        <div class="section-header">
+          <span class="section-label">Get Started</span>
+          <h2 id="qs-title" class="section-title">Deploy in 5 minutes</h2>
+          <p class="section-desc">One Docker compose, one Windows binary, zero cloud accounts.</p>
+        </div>
+        <div class="qs-steps">
+          <div class="qs-step reveal">
+            <span class="qs-num" aria-hidden="true">1</span>
+            <div class="qs-step-body">
+              <p class="qs-step-title">Clone &amp; configure</p>
+              <div class="code-block">
+                <span class="code-line"><span class="prompt">$</span> <span class="cmd">git clone</span> <span class="path">github.com/yourorg/whoiscomming</span></span>
+                <span class="code-line"><span class="prompt">$</span> <span class="cmd">cd</span> <span class="path">whoiscomming</span></span>
+                <span class="code-line"><span class="prompt">$</span> <span class="cmd">cp</span> <span class="path">.env.example .env</span> <span class="comment"># edit if needed</span></span>
+              </div>
+            </div>
+          </div>
+          <div class="qs-step reveal delay-1">
+            <span class="qs-num" aria-hidden="true">2</span>
+            <div class="qs-step-body">
+              <p class="qs-step-title">Launch stack</p>
+              <div class="code-block">
+                <span class="code-line"><span class="prompt">$</span> <span class="cmd">docker compose up -d</span></span>
+              </div>
+            </div>
+          </div>
+          <div class="qs-step reveal delay-2">
+            <span class="qs-num" aria-hidden="true">3</span>
+            <div class="qs-step-body">
+              <p class="qs-step-title">Run Windows collector (admin)</p>
+              <div class="code-block">
+                <span class="code-line"><span class="prompt">$</span> <span class="cmd">./netscope-collector.exe</span> <span class="comment"># double-click, runs elevated</span></span>
+              </div>
+            </div>
+          </div>
+          <div class="qs-step reveal delay-3">
+            <span class="qs-num" aria-hidden="true">4</span>
+            <div class="qs-step-body">
+              <p class="qs-step-title">Open the site</p>
+              <div class="code-block">
+                <span class="code-line"><span class="prompt">$</span> <span class="cmd">open</span> <span class="path">http://localhost:3000</span> <span class="comment"># landing · dashboard at /app</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       DIFFERENTIATORS
+       ============================================================ -->
+  <section id="differentiators" aria-labelledby="diff-title">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-label">Why Different</span>
+        <h2 id="diff-title" class="section-title">Built for engineers who hate fake dashboards</h2>
+        <p class="section-desc">Every design choice serves one goal: show you the truth, nothing but the truth.</p>
+      </div>
+      <div class="diff-grid">
+        <article class="diff-card reveal">
+          <div class="diff-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15 15 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+          </div>
+          <h3>Physics-Checked Geo</h3>
+          <p>Every arc satisfies: distance ≤ RTT × 100 × 1.6 km. Impossible claims become dashed stubs at the measured reach, never a fake city dot.</p>
+        </article>
+        <article class="diff-card reveal delay-1">
+          <div class="diff-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          </div>
+          <h3>Honest Red</h3>
+          <p>Red = measured attack volume (≥4 MB/10s) or packet flood. Never a reputation list. Outbound bursts max at yellow, the destination is not the attacker.</p>
+        </article>
+        <article class="diff-card reveal delay-2">
+          <div class="diff-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><line x1="17" y1="12" x2="21" y2="12"></line><path d="M12 19v5"></path><path d="M9 19v5"></path></svg>
+          </div>
+          <h3>Air-Gap Ready</h3>
+          <p>Runs entirely on your hardware. No cloud, no API keys, no phone-home. Docker compose + one Windows binary. That's it.</p>
+        </article>
+        <article class="diff-card reveal delay-3">
+          <div class="diff-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+          </div>
+          <h3>Deep Inspect On Demand</h3>
+          <p>User-triggered ICMP burst (≈25 packets): RTT ranging + TTL traceroute + landmark bracketing. Honest constraint circle + hop polyline, never a synthesized coordinate.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============================================================
+     FOOTER
+     ============================================================ -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <div class="footer-logo">
+        <span class="logo-mark" aria-hidden="true" style="width:24px;height:24px;font-size:10px;">WiC</span>
+        <span>Who is comming</span>
+      </div>
+      <p>Real-time network visibility, honest geolocation. Built for engineers who hate fake dashboards.</p>
+    </div>
+    <nav class="footer-links" aria-label="Product">
+      <h4>Product</h4>
+      <ul>
+        <li><a href="#demo">Live Demo</a></li>
+        <li><a href="#architecture">Architecture</a></li>
+        <li><a href="#quickstart">Quick Start</a></li>
+        <li><a href="#differentiators">Why Different</a></li>
+      </ul>
+    </nav>
+    <nav class="footer-links" aria-label="Resources">
+      <h4>Resources</h4>
+      <ul>
+        <li><a href="https://github.com" target="_blank" rel="noopener">GitHub</a></li>
+        <li><a href="#">Documentation</a></li>
+        <li><a href="#">Changelog</a></li>
+        <li><a href="#">Security</a></li>
+      </ul>
+    </nav>
+    <nav class="footer-links" aria-label="Company">
+      <h4>Company</h4>
+      <ul>
+        <li><a href="#">About</a></li>
+        <li><a href="#">Blog</a></li>
+        <li><a href="#">Careers</a></li>
+        <li><a href="#">Contact</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="footer-bottom">
+    <p>&copy; <span id="year">2026</span> Who is comming. Open source. Built with honesty.</p>
+  </div>
+</footer>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+(function () {
+  'use strict';
+
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ============================================================
+     WORLD LANDMASSES: simplified equirectangular coastlines,
+     [lon, lat] rings. Shared by the hero canvas and the
+     carousel world map (each renders with its own projection).
+     ============================================================ */
+  var LAND = [
+    /* North America */
+    [[-168,65.5],[-164.5,66.5],[-161,70],[-155,71],[-148,70.5],[-141,69.7],[-134,69.4],[-128,70],[-121,69.3],[-114,68.5],[-107,68.5],[-100,68.2],[-95,67],[-91,65.5],[-88,63.5],[-93,61],[-94,57.5],[-90,54.5],[-84,52.8],[-80,54.5],[-78,58],[-77,61.5],[-72,61],[-66,60],[-61,56.5],[-64,52],[-67,48.5],[-70,44.5],[-73,41.5],[-75,38.5],[-76.5,35],[-79,33.5],[-80.5,30.5],[-80,26],[-81.5,25.5],[-83,29.5],[-86,30.3],[-90,29.2],[-94,29],[-97,26.5],[-97.5,23],[-95,19],[-91,18.5],[-88,21.5],[-86.5,21.2],[-87.5,18],[-85.5,16.5],[-83.5,15],[-83.2,11.5],[-81,9.5],[-78,8.5],[-80,7.3],[-83,8.5],[-85.5,10.5],[-88,13],[-92,14.5],[-96,16],[-100,17.5],[-104,19.5],[-106,21.5],[-110,23.5],[-113,27.5],[-117,32.5],[-120.5,34.5],[-122.5,37.5],[-124,40.5],[-124.5,44],[-124,47],[-127,50.5],[-132,54],[-136,57.5],[-141,59.5],[-146,60.8],[-151,59.5],[-155,57.5],[-160,55.5],[-164,54.5],[-166,54],[-163,57],[-166,60],[-162,63]],
+    /* Baffin Island */
+    [[-79,62.5],[-73,65.5],[-66,67],[-61,66.5],[-66,63.5],[-73,61.8]],
+    /* Victoria Island */
+    [[-118,69],[-108,71.5],[-101,70.5],[-105,69],[-113,68.7]],
+    /* Greenland */
+    [[-45,59.8],[-49,62],[-52.5,65.5],[-55,69],[-59,73],[-65,76],[-61,79.5],[-52,82],[-40,83.2],[-28,82],[-21,76],[-23,72],[-28,69.5],[-33,67.5],[-40,64.5]],
+    /* Cuba */
+    [[-84.5,22.5],[-80,23.2],[-75.5,20.7],[-77.5,19.9],[-82,21.5]],
+    /* South America */
+    [[-77,8],[-72,11.5],[-68,11.5],[-63,10.5],[-60,8.5],[-55,5.5],[-51,4],[-50,0],[-44,-2.5],[-38,-4],[-35,-6],[-37,-11],[-39,-15],[-40,-20],[-42,-23],[-48,-25.5],[-52,-32],[-56,-34.5],[-58,-34],[-60,-36.5],[-62,-39],[-65,-41],[-65,-45],[-67,-47],[-69,-50],[-68.5,-53],[-71,-54.5],[-74,-52],[-74,-48],[-73.5,-44],[-73.5,-40],[-72,-36],[-71,-31],[-70,-26],[-70,-21],[-70.5,-18],[-74,-15.5],[-77,-11],[-79,-7],[-81,-5],[-80,-3],[-78,-1],[-77.5,2],[-77.5,5]],
+    /* Africa */
+    [[-6,35.3],[-2,35.5],[3,36.8],[9,37.2],[11,36.5],[10,34],[15,32],[20,31.5],[25,31.8],[29,31],[32,31.2],[33,28.5],[35,24],[37,21],[39,16],[43,11.5],[47,11.2],[51,11.8],[50,8],[47,4.5],[43,0],[40,-3.5],[40.5,-7],[40,-11],[38,-15],[35.5,-19],[35,-22],[32.5,-26],[30,-31],[26,-34],[21,-34.8],[18.5,-34.5],[17,-32],[15,-28],[14.5,-24],[13,-19],[12.5,-14],[13,-10],[11,-5],[9,-0.5],[8.5,3],[5,5.5],[0,5.5],[-4,5.2],[-8,4.3],[-11,6],[-13.5,8.5],[-15,11],[-17,14.5],[-16.5,18],[-14.5,22],[-11,25.5],[-9.5,29],[-9,31.5]],
+    /* Madagascar */
+    [[44,-16],[48,-13.2],[50.2,-15.8],[48.5,-21],[45.5,-25.3],[43.5,-22]],
+    /* Eurasia */
+    [[-9.5,37],[-9,39],[-9,43.5],[-1.5,43.5],[-1.2,46],[-4.7,48.3],[-1.5,49.5],[1.5,51],[4,52],[7,53.3],[8.5,55],[10.5,57.6],[10.3,55.5],[12,54.3],[14,54],[18.5,54.6],[21,55.5],[24,57],[24.5,59.4],[28,59.5],[30,59.9],[27.5,60.5],[22.5,60.2],[21.5,63],[25,65.5],[25.5,65.8],[21.5,65],[17.5,62.4],[18.3,60.5],[18.5,59.3],[16.5,57],[14,55.4],[12.5,56.3],[11.8,57.7],[11,59],[5.5,58.8],[5,61],[7,63],[11,65],[14,67.5],[17,69],[21,70.2],[25,71],[28,70.8],[31,69.8],[33,69],[37,68.3],[38,66.5],[36.5,64.8],[40,64.5],[44,66.5],[47,67],[53,68.3],[60,69],[68,68.8],[73,71.5],[80,73],[88,74.5],[96,76],[105,77.3],[111,75.5],[114,73.7],[120,73],[128,72.5],[136,72],[143,72.5],[150,71],[157,70],[163,69.5],[170,68.5],[177,66.5],[178,65.5],[176,64.5],[170,62],[165,61],[163,61.5],[162,58],[160.5,55],[156.8,51],[155.5,55],[157,58],[155,60],[150,59.5],[143,59],[138,54.5],[136,51],[134,47],[132,43.5],[130,42.5],[129.5,40],[129,38.5],[129.5,36],[127.5,34.5],[126,36.5],[125,38],[124.5,39.5],[121,39.5],[122,40.5],[118,39],[119,37.5],[122.5,37],[120,35],[121,32.5],[121.5,30.5],[120,27.5],[117,23.5],[113.5,22.5],[110,20.5],[108.5,21],[106,18.5],[108.5,15.5],[109.5,11.5],[106.5,9],[104.5,10],[100.5,13.5],[99,10],[100.5,7],[102.5,4],[103.5,1.5],[101,5],[99,8],[98.5,13],[97.5,16],[95,17.5],[92,21.5],[90,22.5],[87.5,21.5],[85.5,19.5],[82,16.5],[80,13],[77.5,8],[76,11],[73.5,15.5],[72.8,19.5],[72,21.5],[68.5,23],[66.5,25],[61.5,25],[57.5,25.5],[56.5,27],[52,29],[50,29.8],[47.8,30],[48.5,28.5],[50.5,25.5],[54,24.3],[56,25.8],[59.8,22.5],[58,20],[55.5,18.5],[52,16.5],[48.5,14],[44.5,12.7],[43.3,12.7],[41.5,16.5],[39,21],[38,24.5],[35.5,28],[34.9,29.5],[34,27.7],[32.5,29.8],[32.3,30.1],[33.5,31.1],[34.8,32],[35.5,33.5],[36,35.5],[32,36.3],[30,36.5],[27.5,36.8],[27,38.5],[26,39.5],[26,40.5],[23,40.5],[22.5,38.5],[21.5,37],[21.5,38.5],[20.5,39.5],[19.5,41.5],[18.5,42.5],[16,43.5],[13.5,45.5],[12.5,44],[14.5,42.3],[16,41.5],[18.4,40.2],[16.8,39.8],[15.7,38],[15.9,40],[14.8,40.9],[12.8,41.5],[10.5,43],[8.5,44.3],[6.5,43.2],[3,42.3],[0.5,40],[-0.5,38.5],[-2.2,36.8],[-4.5,36.7],[-5.5,36.1],[-7,37.2]],
+    /* British Isles */
+    [[-5.5,50],[-4,53],[-6,56],[-4,58.5],[-1,57.5],[0.5,53],[1.5,51.5]],
+    [[-10,52],[-10,54.5],[-6,55.3],[-6,52.5]],
+    /* Iceland */
+    [[-22,64],[-24,65.5],[-21,66.5],[-15,66.3],[-14,64.5],[-18,63.5]],
+    /* Japan */
+    [[130.5,31.3],[132,33.5],[135,34.5],[137,34.8],[140,35.3],[141.5,38.5],[141.8,41.3],[140,40],[138,36.5],[135.5,35],[132.5,33.8]],
+    [[140,42],[143,42],[145.5,43.5],[144,44.8],[141,45.4],[139.5,43]],
+    /* Sakhalin */
+    [[142,46],[143.5,49],[142.5,52],[141.5,51.5],[141.2,48.5]],
+    /* Sri Lanka */
+    [[79.8,9.8],[81.2,8.5],[81.8,7],[80.5,5.9],[79.7,7.5]],
+    /* Sumatra */
+    [[95.3,5.5],[97.5,5],[100,2.5],[102.5,-0.5],[105.8,-5.9],[104.3,-5.6],[101,-1.5],[97.5,2]],
+    /* Java */
+    [[105.2,-6.8],[110,-7],[114.4,-7.7],[114.5,-8.6],[110,-8.2],[105.5,-7.5]],
+    /* Borneo */
+    [[109.5,1.8],[110.5,-1.3],[113.5,-3.4],[116,-3.6],[116.3,-1.2],[117.5,1.5],[118.5,5.5],[116.5,7],[113,4.8],[110.5,3]],
+    /* Sulawesi */
+    [[119,0.8],[121,1.2],[123,0.8],[122.5,-1],[120.5,-2.5],[121.5,-5],[119.5,-5.5],[119.5,-2.5]],
+    /* New Guinea */
+    [[131,-0.8],[135,-2],[141,-2.7],[146,-5],[149,-9],[147,-10],[143,-8.5],[138,-7.5],[134,-4.5]],
+    /* Philippines */
+    [[120,18.5],[122,18.3],[122.5,16],[122,13.8],[120.5,14],[120,16]],
+    [[122,9.5],[124,9.8],[126.5,7.5],[125.5,6],[123,6.5],[121.8,8]],
+    /* Australia */
+    [[114,-22],[113.5,-26],[115,-30],[115,-34.3],[119,-35],[124,-33],[130,-31.7],[135.5,-34.8],[138,-35.5],[140,-38],[144,-38.5],[147,-38.8],[150,-37.3],[153,-35],[153.5,-30.5],[152.5,-27],[150.5,-23.5],[148.5,-20],[146,-18.8],[145.5,-16.5],[142.5,-10.8],[141.5,-13],[140.8,-17.5],[137,-16],[135.5,-15],[136.5,-12],[132,-11.5],[130,-12.5],[129,-14.8],[127.5,-14],[125,-16.5],[122,-18],[119,-20],[116,-20.8]],
+    /* Tasmania */
+    [[144.8,-40.8],[148.2,-40.9],[148.3,-42.9],[146.3,-43.6]],
+    /* New Zealand */
+    [[172.8,-34.5],[174.5,-36.5],[176,-38],[178.2,-37.8],[177,-39.5],[175,-41.5],[174,-39]],
+    [[172.5,-40.6],[174,-41.8],[173,-43.5],[170.5,-45.9],[166.5,-46.3],[168.5,-44],[171,-42.5]],
+    /* Antarctica */
+    [[-180,-71],[-150,-73],[-120,-70.5],[-90,-68.5],[-60,-65],[-30,-69],[0,-70],[30,-68.5],[60,-67],[90,-66.5],[120,-66.5],[150,-70],[180,-71.5],[180,-90],[-180,-90]]
+  ];
+
+  /* ============================================================
+     AMBIENT BACKDROP: fixed dim world map behind the whole page
+     (static one-shot render; glass panels blur over it)
+     ============================================================ */
+  var ambient = document.getElementById('ambientMap');
+  if (ambient && ambient.getContext) {
+    var ambCtx = ambient.getContext('2d');
+
+    function drawAmbient() {
+      var w = window.innerWidth, h = window.innerHeight;
+      var d = Math.min(2, window.devicePixelRatio || 1);
+      ambient.width = Math.round(w * d);
+      ambient.height = Math.round(h * d);
+      ambient.style.width = w + 'px';
+      ambient.style.height = h + 'px';
+      ambCtx.setTransform(d, 0, 0, d, 0, 0);
+      ambCtx.clearRect(0, 0, w, h);
+
+      /* cover-fit the cropped world (360° × 144°, lat 83…-61) */
+      var s = Math.max(w / 360, h / 144);
+      var dw = 360 * s, dh = 144 * s;
+      var ox = (w - dw) / 2, oy = (h - dh) / 2;
+
+      ambCtx.fillStyle = 'rgba(255,255,255,0.055)';
+      ambCtx.strokeStyle = 'rgba(255,255,255,0.09)';
+      ambCtx.lineWidth = 1;
+      ambCtx.lineJoin = 'round';
+      for (var i = 0; i < LAND.length; i++) {
+        var poly = LAND[i];
+        ambCtx.beginPath();
+        for (var p = 0; p < poly.length; p++) {
+          var x = ox + (poly[p][0] + 180) / 360 * dw;
+          var y = oy + (83 - poly[p][1]) / 144 * dh;
+          if (p === 0) ambCtx.moveTo(x, y); else ambCtx.lineTo(x, y);
+        }
+        ambCtx.closePath();
+        ambCtx.fill();
+        ambCtx.stroke();
+      }
+    }
+
+    var ambPending = false;
+    window.addEventListener('resize', function () {
+      if (ambPending) return;
+      ambPending = true;
+      requestAnimationFrame(function () {
+        ambPending = false;
+        drawAmbient();
+      });
+    });
+    drawAmbient();
+  }
+
+  /* ============================================================
+     MOBILE MENU
+     ============================================================ */
+  var menuBtn = document.getElementById('menuBtn');
+  var navLinks = document.getElementById('navLinks');
+
+  function closeMenu() {
+    if (!navLinks || !menuBtn) return;
+    navLinks.classList.remove('open');
+    menuBtn.setAttribute('aria-expanded', 'false');
+  }
+  if (menuBtn && navLinks) {
+    menuBtn.addEventListener('click', function () {
+      var open = navLinks.classList.toggle('open');
+      menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
+
+  /* ============================================================
+     SMOOTH SCROLL FOR ANCHORS
+     ============================================================ */
+  document.querySelectorAll('a[href^="#"]').forEach(function (anchor) {
+    anchor.addEventListener('click', function (e) {
+      var href = anchor.getAttribute('href');
+      if (href === '#') { // placeholder links & logo: scroll to top
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+        closeMenu();
+        return;
+      }
+      var target = null;
+      try { target = document.querySelector(href); } catch (err) { return; }
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+      closeMenu();
+    });
+  });
+
+  /* ============================================================
+     SCROLL REVEAL
+     ============================================================ */
+  var revealElements = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var revealObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+    revealElements.forEach(function (el) { revealObserver.observe(el); });
+  } else {
+    revealElements.forEach(function (el) { el.classList.add('visible'); });
+  }
+
+  /* ============================================================
+     ARC SCENES: animated world arcs, shared by the hero and the
+     live demo slide. Same engine, two projections.
+     ============================================================ */
+  var TAU = Math.PI * 2;
+
+  // [fromLat, fromLng, toLat, toLng, color, weight, dashed]
+  var ARC_DATA = [
+    [14.5, 121.0, 7.5, 122.0, '#ef4444', 2.4, false],   // inbound · PH
+    [14.5, 121.0, 35.7, 139.7, '#ef4444', 2.2, false],  // inbound · Tokyo
+    [14.5, 121.0, 37.4, -122.1, '#ef4444', 1.6, true],  // RTT-impossible · US West
+    [14.5, 121.0, -33.9, 151.2, '#ef4444', 1.6, true],  // RTT-impossible · Sydney
+    [14.5, 121.0, 43.7, -79.4, '#eab308', 1.5, false],  // outbound · Toronto
+    [14.5, 121.0, 35.7, -77.5, '#eab308', 1.3, false],  // outbound · Ashburn
+    [14.5, 121.0, 1.3, 103.8, '#eab308', 1.3, false],   // outbound · Singapore
+    [14.5, 121.0, 51.5, -0.1, '#eab308', 1.2, false]    // outbound · London
+  ];
+  var HOME = [14.55, 121.02]; // Manila
+
+  var ARCS = ARC_DATA.map(function (a, i) {
+    return {
+      data: a,
+      offset: i * 950,
+      dur: 2600 + (i % 4) * 400,
+      hold: 1200 + (i % 3) * 500
+    };
+  });
+
+  function quadPoint(fx, fy, cx, cy, ex, ey, t) {
+    var mt = 1 - t;
+    return [
+      mt * mt * fx + 2 * mt * t * cx + t * t * ex,
+      mt * mt * fy + 2 * mt * t * cy + t * t * ey
+    ];
+  }
+
+  var SCENES = [];
+  document.addEventListener('visibilitychange', function () {
+    SCENES.forEach(function (s) { s.update(); });
+  });
+
+  function createArcScene(canvas, host, fit) {
+    // fit 'crop': lat 83..-61 fills the box (hero, 5:2 panel)
+    // fit 'contain': full world letterboxed at 2:1 (demo slide, 16:9 panel)
+    if (!canvas || !host || !canvas.getContext) return null;
+    var ctx = canvas.getContext('2d');
+    var vw = 1, vh = 1, dpr = 1, mapLayer = null;
+    var ox = 0, oy = 0, ow = 1, oh = 1;
+    var TOP = fit === 'crop' ? 83 : 90;
+    var BOT = fit === 'crop' ? -61 : -90;
+
+    function project(lat, lng) {
+      return [ox + (lng + 180) / 360 * ow, oy + (TOP - lat) / (TOP - BOT) * oh];
+    }
+
+    function resize() {
+      var rect = host.getBoundingClientRect();
+      vw = Math.max(1, rect.width);
+      vh = Math.max(1, rect.height);
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(vw * dpr);
+      canvas.height = Math.round(vh * dpr);
+      ow = vw;
+      oh = ow * (TOP - BOT) / 360;
+      ox = 0;
+      oy = (vh - oh) / 2;
+      buildMap();
+      if (reduceMotion) drawStatic(); else render(performance.now());
+    }
+
+    /* Pre-render graticule + landmasses once per size (60fps budget) */
+    function buildMap() {
+      mapLayer = document.createElement('canvas');
+      mapLayer.width = canvas.width;
+      mapLayer.height = canvas.height;
+      var m = mapLayer.getContext('2d');
+      m.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Graticule every 30°, clipped to the world band
+      m.strokeStyle = 'rgba(255,255,255,0.07)';
+      m.lineWidth = 1;
+      m.beginPath();
+      var i, x, y;
+      for (i = 1; i < 12; i++) {
+        x = ox + ow * i / 12;
+        m.moveTo(x, oy); m.lineTo(x, oy + oh);
+      }
+      for (i = 60; i > BOT; i -= 30) {
+        y = oy + (TOP - i) / (TOP - BOT) * oh;
+        m.moveTo(ox, y); m.lineTo(ox + ow, y);
+      }
+      m.stroke();
+
+      // Landmasses
+      m.fillStyle = '#27272a';
+      m.strokeStyle = '#3f3f46';
+      m.lineWidth = 1;
+      m.lineJoin = 'round';
+      for (i = 0; i < LAND.length; i++) {
+        var poly = LAND[i];
+        m.beginPath();
+        for (var p = 0; p < poly.length; p++) {
+          var pt = project(poly[p][1], poly[p][0]);
+          if (p === 0) m.moveTo(pt[0], pt[1]); else m.lineTo(pt[0], pt[1]);
+        }
+        m.closePath();
+        m.fill();
+        m.stroke();
+      }
+    }
+
+    function drawArc(now, arc) {
+      var a = arc.data;
+      var total = arc.dur + arc.hold;
+      var local = (now + arc.offset) % total;
+      if (local < 0) local += total;
+      if (local >= arc.dur) return; // resting between loops
+
+      var p = local / arc.dur;
+      var head = Math.min(1, p / 0.5);
+      var tail = Math.max(0, (p - 0.5) / 0.5);
+      if (head <= tail) return;
+
+      var from = project(a[0], a[1]);
+      var to = project(a[2], a[3]);
+      var fx = from[0], fy = from[1], tx = to[0], ty = to[1];
+      var len = Math.hypot(tx - fx, ty - fy) || 1;
+      var cx = (fx + tx) / 2;
+      var cy = (fy + ty) / 2 - len * 0.16; // bow upward
+
+      var SEG = 26;
+      ctx.beginPath();
+      for (var s = 0; s <= SEG; s++) {
+        var t = tail + (head - tail) * (s / SEG);
+        var pt = quadPoint(fx, fy, cx, cy, tx, ty, t);
+        if (s === 0) ctx.moveTo(pt[0], pt[1]); else ctx.lineTo(pt[0], pt[1]);
+      }
+      ctx.strokeStyle = a[4];
+      ctx.lineWidth = a[5];
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.85;
+      if (a[6]) ctx.setLineDash([6, 5]); else ctx.setLineDash([]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+
+      var hpt = quadPoint(fx, fy, cx, cy, tx, ty, head);
+      ctx.beginPath();
+      ctx.fillStyle = a[4];
+      ctx.arc(hpt[0], hpt[1], a[4] === '#ef4444' ? 3.4 : 2.4, 0, TAU);
+      ctx.fill();
+    }
+
+    function drawHome(now) {
+      var h = project(HOME[0], HOME[1]);
+      var rp = (now % 3000) / 3000;
+      ctx.beginPath();
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 1 - rp;
+      ctx.arc(h[0], h[1], 6 + rp * 26, 0, TAU);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.fillStyle = '#10b981';
+      ctx.arc(h[0], h[1], 4.5, 0, TAU);
+      ctx.fill();
+    }
+
+    function render(now) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, vw, vh);
+      if (mapLayer) ctx.drawImage(mapLayer, 0, 0, vw, vh);
+      for (var i = 0; i < ARCS.length; i++) drawArc(now, ARCS[i]);
+      drawHome(now);
+    }
+
+    function drawStatic() {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, vw, vh);
+      if (mapLayer) ctx.drawImage(mapLayer, 0, 0, vw, vh);
+      for (var i = 0; i < ARCS.length; i++) {
+        // halfway through the sweep = fully drawn arc
+        drawArc(ARCS[i].dur / 2 - ARCS[i].offset, ARCS[i]);
+      }
+      drawHome(0);
+    }
+
+    /* Animation loop with on/off control (paused off-screen & on hidden tab) */
+    var rafId = 0;
+    var running = false;
+    var inView = true;
+
+    function frame(now) {
+      render(now);
+      if (running) rafId = requestAnimationFrame(frame);
+    }
+    function startLoop() {
+      if (reduceMotion || running || !inView || document.hidden) return;
+      running = true;
+      rafId = requestAnimationFrame(frame);
+    }
+    function stopLoop() {
+      running = false;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    }
+    function update() {
+      if (inView && !document.hidden) startLoop(); else stopLoop();
+    }
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        inView = entries[0].isIntersecting;
+        update();
+      }, { threshold: 0 }).observe(host);
+    }
+
+    resize();
+    update();
+
+    return { resize: resize, update: update };
+  }
+
+  /* Shared resize for all scenes (rAF-throttled) */
+  var sceneResizePending = false;
+  window.addEventListener('resize', function () {
+    if (sceneResizePending) return;
+    sceneResizePending = true;
+    requestAnimationFrame(function () {
+      sceneResizePending = false;
+      SCENES.forEach(function (s) { s.resize(); });
+    });
+  });
+
+  /* Demo scene: the live global view, letterboxed full world in the 16:9 panel */
+  var demoCanvas = document.getElementById('demoCanvas');
+  var demoPanel = document.getElementById('demoPanel');
+  if (demoCanvas && demoPanel) {
+    var demoScene = createArcScene(demoCanvas, demoPanel, 'contain');
+    if (demoScene) SCENES.push(demoScene);
+  }
+
+  /* ============================================================
+     ARCHITECTURE TOOLTIPS + CLICK-TO-SCROLL (spec)
+     ============================================================ */
+  var tooltip = document.getElementById('archTooltip');
+  var archNodes = document.querySelectorAll('.arch-node');
+
+  var TOOLTIPS = {
+    windowsCollector: {
+      title: 'Windows Collector',
+      desc: 'Raw IPv4 socket with SIO_RCVALL captures every packet to/from this host. Runs elevated. Exports bytes, packets, RTT. RSC disabled to capture inbound TCP streams.'
+    },
+    ebpfAgent: {
+      title: 'eBPF Agent (Linux)',
+      desc: 'XDP program attached to ingress interface. Counts bytes/packets per 5-tuple in kernel maps. Zero-copy, zero-loss. Exports per-window deltas via HTTP to ingestion.'
+    },
+    ingestionApi: {
+      title: 'Ingestion API',
+      desc: 'HTTP :9100 endpoint. Enriches flows with a city-level geo database, geofeed (RFC 9092) and PTR POP codes. Runs detectors (port scan, conn flood, flood adjudicator, volume spikes, exfil, beaconing). Publishes to Redis.'
+    },
+    timescale: {
+      title: 'TimescaleDB',
+      desc: 'Hypertable partitioned by time. Columns: ts, src_ip, vol, pkts, rtt_ms, lat, lon, geo_confidence, geo_source. Compression + retention policies.'
+    },
+    redis: {
+      title: 'Redis Pub/Sub',
+      desc: 'Channels: flows, threats, rate, deepInspect. Baseline EWMA stored in hash ns:base:in (hourly EWMA, 14-day TTL).'
+    },
+    dashboard: {
+      title: 'Dashboard (React + Leaflet + Canvas)',
+      desc: 'WebSocket → real-time arcs (Canvas 2D), threats feed, devices (ARP), map (Leaflet). Deep Inspect button triggers a collector ICMP burst.'
+    }
+  };
+
+  if (tooltip && archNodes.length) {
+    function showTooltip(key, x, y) {
+      var data = TOOLTIPS[key];
+      if (!data) return;
+      tooltip.innerHTML = '<h4>' + data.title + '</h4><p>' + data.desc + '</p>';
+      tooltip.classList.add('visible');
+      tooltip.setAttribute('aria-hidden', 'false');
+      var w = tooltip.offsetWidth, h = tooltip.offsetHeight;
+      var left = x + 16;
+      if (left + w > window.innerWidth - 12) left = x - w - 16;
+      var top = y - 8;
+      if (top + h > window.innerHeight - 12) top = window.innerHeight - h - 12;
+      if (top < 72) top = 72; // below fixed header
+      tooltip.style.left = Math.max(12, left) + 'px';
+      tooltip.style.top = Math.max(12, top) + 'px';
+    }
+    function hideTooltip() {
+      tooltip.classList.remove('visible');
+      tooltip.setAttribute('aria-hidden', 'true');
+    }
+    function scrollToQuickstart() {
+      var qs = document.getElementById('quickstart');
+      if (qs) qs.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    }
+
+    archNodes.forEach(function (node) {
+      var key = node.getAttribute('data-tooltip');
+      node.setAttribute('tabindex', '0');
+      node.setAttribute('role', 'button');
+      if (TOOLTIPS[key]) node.setAttribute('aria-label', TOOLTIPS[key].title + '. Click to jump to Quick Start');
+
+      node.addEventListener('mouseenter', function (e) { showTooltip(key, e.clientX, e.clientY); });
+      node.addEventListener('mousemove', function (e) {
+        if (tooltip.classList.contains('visible')) showTooltip(key, e.clientX, e.clientY);
+      });
+      node.addEventListener('mouseleave', hideTooltip);
+      node.addEventListener('focus', function () {
+        var r = node.getBoundingClientRect();
+        showTooltip(key, r.left + r.width / 2, r.top);
+      });
+      node.addEventListener('blur', hideTooltip);
+      node.addEventListener('click', scrollToQuickstart);
+      node.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); scrollToQuickstart(); }
+      });
+    });
+  }
+
+  /* ============================================================
+     CODE BLOCKS: copy button + line highlight is CSS-only
+     ============================================================ */
+  document.querySelectorAll('.code-block').forEach(function (block) {
+    var lines = block.querySelectorAll('.code-line');
+    if (!lines.length) return;
+    var text = Array.prototype.map.call(lines, function (line) {
+      return line.textContent.replace(/^\s*\$\s*/, '');
+    }).join('\n');
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'code-copy';
+    btn.textContent = 'Copy';
+    btn.setAttribute('aria-label', 'Copy commands to clipboard');
+
+    function flash() {
+      btn.textContent = 'Copied';
+      setTimeout(function () { btn.textContent = 'Copy'; }, 1400);
+    }
+    function fallbackCopy() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); flash(); } catch (err) { /* noop */ }
+      document.body.removeChild(ta);
+    }
+    btn.addEventListener('click', function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(flash, fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    });
+    block.appendChild(btn);
+  });
+
+  /* ============================================================
+     MISC
+     ============================================================ */
+  var yearEl = document.getElementById('year');
+  if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+})();
+</script>
+</body>
+</html>

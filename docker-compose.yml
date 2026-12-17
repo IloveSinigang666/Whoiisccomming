@@ -1,0 +1,90 @@
+services:
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    environment:
+      - POSTGRES_USER=netscope
+      - POSTGRES_PASSWORD=netscope
+      - POSTGRES_DB=netscope
+    volumes:
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+      - tsdata:/var/lib/postgresql/data
+    ports: ["5432:5432"]
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    restart: unless-stopped
+
+  ingestion:
+    build: ./ingestion
+    environment:
+      - LISTEN=:9100
+      - TIMESCALE_DSN=postgres://netscope:netscope@timescaledb:5432/netscope
+      - REDIS_ADDR=redis:6379
+      - GEO_DB=/data/dbip-city-lite-2026-11.mmdb
+    volumes:
+      - ./data:/data:ro            # DB-IP City Lite (monthly, CC-BY 4.0) — city-level coords
+    ports: ["9100:9100"]
+    depends_on: [timescaledb, redis]
+    restart: unless-stopped
+  # Phase 6 alerting — add these env vars to the ingestion service to activate
+  # (the webhook payload is Slack/Discord-compatible out of the box):
+  #   ALERT_WEBHOOK_URL=https://discord.com/api/webhooks/xxx   # Slack/Discord/generic
+  #   ALERT_TELEGRAM_TOKEN=123456:ABC...
+  #   ALERT_TELEGRAM_CHAT=123456789
+  #   ALERT_SMTP_HOST=smtp.gmail.com
+  #   ALERT_SMTP_PORT=587
+  #   ALERT_SMTP_USER=you@gmail.com
+  #   ALERT_SMTP_PASS=app-password
+  #   ALERT_EMAIL_FROM=you@gmail.com
+  #   ALERT_EMAIL_TO=you@gmail.com
+  #   ALERT_MIN_SEVERITY=high   # low | medium | high | critical
+
+  agent:
+    build: ./agent
+    privileged: true              # XDP attach requires CAP_BPF/CAP_NET_ADMIN
+    network_mode: host            # observe real host traffic
+    environment:
+      - IFACE=eth0                # change to your NIC (ip link)
+      - INGEST_URL=http://127.0.0.1:9100/v1/flows   # host-network loopback
+      - FIREWALL_URL=http://127.0.0.1:8000/api/firewall  # kernel blocklist sync (Phase 6)
+      - FW_SYNC_S=5               # rule sync interval
+      # - WAN_IP=203.0.113.45     # optional: only flows TO this IP
+      # - XDP_MODE=drv            # native driver mode if NIC supports it
+    pid: "host"
+    restart: unless-stopped
+
+  # Phase 6 alerting — uncomment and fill to activate (on the ingestion service):
+  # ingestion:
+  #   environment:
+  #     - ALERT_WEBHOOK_URL=https://discord.com/api/webhooks/xxx   # Slack/Discord/generic
+  #     - ALERT_TELEGRAM_TOKEN=123456:ABC...
+  #     - ALERT_TELEGRAM_CHAT=123456789
+  #     - ALERT_SMTP_HOST=smtp.gmail.com
+  #     - ALERT_SMTP_PORT=587
+  #     - ALERT_SMTP_USER=you@gmail.com
+  #     - ALERT_SMTP_PASS=app-password
+  #     - ALERT_EMAIL_FROM=you@gmail.com
+  #     - ALERT_EMAIL_TO=you@gmail.com
+  #     - ALERT_MIN_SEVERITY=high   # low | medium | high | critical
+
+  api:
+    build: ./api
+    environment:
+      - REDIS_ADDR=redis:6379
+      - TIMESCALE_DSN=postgres://netscope:netscope@timescaledb:5432/netscope
+    ports: ["8000:8000"]
+    depends_on: [redis, timescaledb]
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: dashboard/Dockerfile
+    ports: ["3000:80"]
+    depends_on: [api]
+    restart: unless-stopped
+
+volumes:
+  tsdata:

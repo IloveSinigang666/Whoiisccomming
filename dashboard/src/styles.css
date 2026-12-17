@@ -1,0 +1,286 @@
+/* ============ NetScope — locked design (greyscale glass) ============ */
+html { font-size: 14px; }
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #09090b;
+  color: #e4e4e7;
+  overflow: hidden;
+}
+
+/* ====== FULL SCREEN MAP (background layer) ====== */
+#map-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+#map {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+}
+#map-status {
+  position: absolute;
+  left: 264px;      /* sidebar (240) + gap (12) + padding (12) */
+  top: 80px;        /* topbar (56) + gap (12) + padding (12) */
+  z-index: 500;
+  padding: 3px 9px;
+  border-radius: 7px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: #a1a1aa;
+  background: rgba(9,9,11,0.55);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.08);
+  pointer-events: none;
+}
+#map-wrap.map-offline #map {
+  background:
+    linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px),
+    #0b0b0d;
+  background-size: 40px 40px, 40px 40px, auto;
+}
+.map-fallback-osm { filter: grayscale(1) brightness(0.55) contrast(1.1); }
+.leaflet-container { background: #09090b; }
+
+/* Leaflet map zoom control — themed to match the dark console (was default white) */
+.leaflet-bar {
+  border: 1px solid rgba(255,255,255,0.1) !important;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.5) !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+}
+.leaflet-bar a {
+  background: rgba(9,9,11,0.65) !important;
+  backdrop-filter: blur(10px);
+  color: #a1a1aa !important;
+  border-bottom: 1px solid rgba(255,255,255,0.08) !important;
+  width: 26px !important;
+  height: 26px !important;
+  line-height: 26px !important;
+  font-size: 15px !important;
+}
+.leaflet-bar a:hover {
+  background: rgba(30,41,59,0.9) !important;
+  color: #fff !important;
+}
+.leaflet-bar a:last-child { border-bottom: none !important; }
+
+/* ====== GLASS (unified: sidebar's transparency copied to ALL panels) ====== */
+.glass {
+  background: rgba(9, 9, 11, 0.25);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.glass-strong {
+  background: rgba(9, 9, 11, 0.25);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* ====== APP LAYOUT ====== */
+#app {
+  position: relative;
+  z-index: 10;
+  display: grid;
+  height: 100vh;
+  grid-template-columns: 240px 1fr 320px;
+  grid-template-rows: 56px 1fr;
+  gap: 12px;
+  padding: 12px;
+  /* the shell is an invisible click-catcher over the whole screen —
+     let drags fall through to the map; panels re-enable events below */
+  pointer-events: none;
+}
+#app > * { pointer-events: auto; }
+.panel { border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+#topbar { grid-column: 1 / 4; flex-direction: row; align-items: center; gap: 14px; padding: 0 16px; }
+
+/* scrollbars */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 3px; }
+
+#map-viewlabel {
+  position: absolute;
+  left: 264px;      /* sidebar (240) + gap (12) + padding (12) */
+  top: 102px;
+  z-index: 500;
+  padding: 3px 9px;
+  border-radius: 7px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: #cbd5e1;
+  background: rgba(9,9,11,0.55);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.08);
+  pointer-events: none;
+}
+
+@keyframes fadein { from { opacity:0; transform: translateY(6px);} to { opacity:1; transform:none;} }
+.fadein { animation: fadein .3s ease both; }
+
+/* nav */
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 10px;
+  font-size: 13px; color: #a1a1aa;
+  cursor: pointer; transition: .15s;
+  border: 1px solid transparent;
+  width: 100%;
+  background: none; text-align: left;
+}
+.nav-item:hover { background: rgba(255,255,255,0.05); color: #fafafa; }
+.nav-item.active { background: rgba(255,255,255,0.09); color: #fafafa; border-color: rgba(255,255,255,0.1); }
+.nav-label { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #52525b; padding: 14px 12px 6px; font-weight: 600; }
+
+/* segmented buttons */
+.seg { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.05); }
+.seg button {
+  flex: 1; padding: 6px 10px; border: none; border-radius: 7px;
+  font-size: 11.5px; font-weight: 500; cursor: pointer;
+  background: transparent; color: #71717a; transition: .15s;
+}
+.seg button:hover { color: #d4d4d8; }
+.seg button.on { background: rgba(255,255,255,0.14); color: #fafafa; }
+
+/* stats */
+.stat { padding: 14px 16px; border-radius: 14px; display: flex; flex-direction: column; gap: 2px; }
+.stat .k { font-size: 11px; color: #71717a; }
+.stat .v { font-size: 24px; font-weight: 700; color: #fafafa; letter-spacing: -0.02em; }
+.stat .s { font-size: 11px; color: #52525b; }
+
+/* tabs */
+.tabs { display: flex; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.tabs button {
+  flex: 1; padding: 11px 0; font-size: 12px; font-weight: 500;
+  background: none; border: none; cursor: pointer;
+  color: #71717a; border-bottom: 2px solid transparent; transition: .15s;
+}
+.tabs button:hover { color: #d4d4d8; }
+.tabs button.on { color: #fafafa; border-bottom-color: #e4e4e7; }
+
+/* table — sticky header needs an OPAQUE background or rows scroll
+   visibly through it (the "overlapping text" bug) */
+table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+th { text-align: left; padding: 8px 10px; color: #71717a; font-weight: 500; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; position: sticky; top: 0; z-index: 2; background: #0d0d10; border-bottom: 1px solid rgba(255,255,255,0.08); }
+td { padding: 8px 10px; border-top: 1px solid rgba(255,255,255,0.04); color: #d4d4d8; }
+.mono { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 12px; }
+
+/* badges */
+.badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 10.5px; font-weight: 600; }
+.b-attack { background: rgba(239,68,68,.15); color: #f87171; }
+.b-susp   { background: rgba(234,179,8,.15); color: #fbbf24; }
+.b-normal { background: rgba(255,255,255,.08); color: #a1a1aa; }
+
+/* map markers */
+.mk { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 8px rgba(0,0,0,.6); }
+.mk-home { background: #10b981; }
+.mk-cloud { background: #d4d4d8; }
+.mk-atk { background: #ef4444; }
+.mk-pin { background: #eab308; }
+
+/* ====== ACTION PANEL ====== */
+.action-panel { position: fixed; right: 344px; bottom: 12px; width: 320px; z-index: 20; }
+.action-panel.collapsed .action-body { display: none; }
+.action-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; cursor: pointer; user-select: none; }
+.action-head h3 { margin: 0; font-size: 12.5px; font-weight: 600; color: #fafafa; }
+.action-head .chev { color: #52525b; font-size: 10px; transition: transform .2s; }
+.action-panel.collapsed .chev { transform: rotate(-90deg); }
+.action-body { padding: 0 12px 12px; overflow-y: auto; max-height: 60vh; }
+.act-empty { font-size: 11.5px; color: #71717a; text-align: center; padding: 14px 0; }
+.act-item {
+  padding: 9px 10px; border-radius: 10px; margin-bottom: 6px;
+  background: rgba(255,255,255,0.045);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-left: 3px solid #71717a;
+  font-size: 11.5px;
+}
+.act-item.susp   { border-left-color: #eab308; }
+.act-item.attack { border-left-color: #ef4444; }
+.act-item .row1  { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.act-item .meta  { color: #71717a; font-size: 10.5px; margin-bottom: 6px; }
+.act-item .btns  { display: flex; gap: 4px; flex-wrap: wrap; }
+.act-status { font-size: 10px; color: #a1a1aa; margin-top: 5px; font-family: ui-monospace, Consolas, monospace; }
+
+.abtn {
+  padding: 4px 9px; border-radius: 6px; font-size: 10.5px; font-weight: 500;
+  border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.06);
+  color: #d4d4d8; cursor: pointer; transition: .12s;
+}
+.abtn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+.abtn.danger { border-color: rgba(239,68,68,0.35); background: rgba(239,68,68,0.12); color: #f87171; }
+.abtn.danger:hover { background: rgba(239,68,68,0.25); color: #fff; }
+.abtn.ok { border-color: rgba(16,185,129,0.35); background: rgba(16,185,129,0.12); color: #34d399; }
+.abtn.ok:hover { background: rgba(16,185,129,0.25); color: #fff; }
+.abtn:disabled { opacity: .45; cursor: default; }
+
+/* toast */
+#toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+  z-index: 100; padding: 9px 18px; border-radius: 10px; font-size: 12.5px; color: #fafafa;
+  background: rgba(24,24,27,0.85); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255,255,255,0.12);
+  opacity: 0; pointer-events: none; transition: .25s;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ====== REPORTS + CENTER OVERLAYS (Phase 5/6) ====== */
+.center-overlay {
+  position: fixed;
+  left: 264px;      /* sidebar (240) + gap (12) + padding (12) */
+  right: 344px;     /* right panel (320) + gap + padding */
+  top: 80px;        /* topbar (56) + gap (12) + padding (12) */
+  bottom: 12px;
+  z-index: 15;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  /* same transparency as the SIDEBAR — map shows through every section */
+  background: rgba(9, 9, 11, 0.25);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+@media (max-width: 1400px) {
+  .center-overlay { left: 224px; right: 324px; }
+}
+.center-overlay table td { font-size: 12px; }
+
+/* ⚔ Global DDoS — right half of center, attack map stays visible left */
+.ddos-overlay {
+  position: fixed;
+  left: calc(50vw - 30px);
+  right: 344px;
+  top: 80px;
+  bottom: 12px;
+  z-index: 15;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  background: rgba(9, 9, 11, 0.35);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(239, 68, 68, 0.15);
+}
+
+.demo-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 8px; border-radius: 99px;
+  font-size: 10px; font-weight: 700; letter-spacing: .08em;
+  background: rgba(234,179,8,.15); color: #fbbf24;
+  border: 1px solid rgba(234,179,8,.3);
+}
+.flow-search {
+  width: 100%; padding: 7px 10px; border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.05); color: #e4e4e7;
+  font-size: 12px; outline: none;
+}
+.flow-search:focus { border-color: rgba(255,255,255,0.25); }

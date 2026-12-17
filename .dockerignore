@@ -1,0 +1,11 @@
+# Build context for dashboard/Dockerfile (context = repo root).
+# Deny everything, then allow only what the dashboard build needs.
+**
+!dashboard/package.json
+!dashboard/package-lock.json
+!dashboard/index.html
+!dashboard/vite.config.ts
+!dashboard/tsconfig.json
+!dashboard/nginx.conf
+!dashboard/src
+!landing/index.html

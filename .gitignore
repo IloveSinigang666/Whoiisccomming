@@ -1,0 +1,39 @@
+# --- Node / dashboard ---
+node_modules/
+dashboard/dist/
+*.tsbuildinfo
+
+# --- Go / compiled binaries ---
+*.exe
+*.exe~
+agent/netscope-agent-*
+agent/loader/flowtrack_bpfel.o
+
+# --- Geo databases (users download their own: DB-IP / GeoLite2) ---
+data/*.mmdb
+api/data/*.mmdb
+
+# --- Logs & local runtime state ---
+*.log
+*.csv.tmp
+
+# --- Python ---
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# --- Environment / secrets ---
+.env
+.env.*
+!.env.example
+
+# --- OS / editor ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Docker local volumes ---
+tsdata/
